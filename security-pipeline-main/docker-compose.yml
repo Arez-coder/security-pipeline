@@ -1,0 +1,73 @@
+version: "3.9"
+
+name: iast-devops-project
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: iast-backend
+    ports:
+      - "5000:5000"
+    environment:
+      # App environment
+      APP_ENV: "production"
+      PORT: "5000"
+
+      # ---- IAST / Observability ready flags (examples) ----
+      # If you're using OpenTelemetry / IAST agent you can wire them here
+      OTEL_SERVICE_NAME: "iast-backend"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+      OTEL_TRACES_EXPORTER: "otlp"
+      OTEL_METRICS_EXPORTER: "none"
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5000/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+    networks:
+      - app-net
+
+    # Security hardening (safe defaults)
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: iast-frontend
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+    networks:
+      - app-net
+
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+
+networks:
+  app-net:
+    driver: bridge

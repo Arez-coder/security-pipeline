@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: iast-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: iast-backend
+  template:
+    metadata:
+      labels:
+        app: iast-backend
+    spec:
+      containers:
+      - name: backend
+        image: arezcoder/iast-backend:latest
+        ports:
+        - containerPort: 5000
+        env:
+        - name: FLASK_ENV
+          value: "production"
+
